@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Слайдеры по ссылкам</title>
+    <style>
+        /* ===== СТИЛИ ДЛЯ СТРАНИЦЫ ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f0f2f5;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .page-title {
+            text-align: center;
+            font-size: 32px;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 18px;
+        }
+
+        /* Сетка для ссылок */
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Стили для тегов <a> как кнопок */
+        .slider-link {
+            display: block;
+            padding: 20px 24px;
+            background: white;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #1a1a1a;
+            font-size: 18px;
+            font-weight: 500;
+            text-align: center;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .slider-link:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .slider-link:active {
+            transform: translateY(0);
+        }
+
+        /* Разные цвета для ссылок */
+        .slider-link:nth-child(1) { border-color: #2563eb; }
+        .slider-link:nth-child(1):hover { background: #2563eb; color: white; }
+
+        .slider-link:nth-child(2) { border-color: #7c3aed; }
+        .slider-link:nth-child(2):hover { background: #7c3aed; color: white; }
+
+        .slider-link:nth-child(3) { border-color: #dc2626; }
+        .slider-link:nth-child(3):hover { background: #dc2626; color: white; }
+
+        .slider-link:nth-child(4) { border-color: #059669; }
+        .slider-link:nth-child(4):hover { background: #059669; color: white; }
+
+        .slider-link:nth-child(5) { border-color: #d97706; }
+        .slider-link:nth-child(5):hover { background: #d97706; color: white; }
+
+        .slider-link:nth-child(6) { border-color: #db2777; }
+        .slider-link:nth-child(6):hover { background: #db2777; color: white; }
+
+        /* Маленькая иконка */
+        .slider-link .icon {
+            display: block;
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .slider-link .count {
+            display: block;
+            font-size: 13px;
+            font-weight: 400;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .slider-link:hover .count {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* ===== МОДАЛЬНОЕ ОКНО ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            position: relative;
+            width: 90vw;
+            max-width: 900px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8);
+            background: #0d0d0d;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px) scale(0.95);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            transition: all 0.2s ease;
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 0, 0, 0.5);
+            transform: rotate(90deg);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Название слайдера в модалке */
+        .modal-title {
+            position: absolute;
+            top: 20px;
+            left: 24px;
+            color: white;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 500;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* ===== СЛАЙДЕР ===== */
+        .slider-container {
+            position: relative;
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #0d0d0d;
+        }
+
+        .slider {
+            display: flex;
+            transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            will-change: transform;
+        }
+
+        .slide {
+            min-width: 100%;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #222;
+        }
+
+        .slide img {
+            width: 100%;
+            height: auto;
+            max-height: 75vh;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        .btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(4px);
+            color: white;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-50%) scale(1.08);
+        }
+
+        .btn:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .btn-prev { left: 16px; }
+        .btn-next { right: 16px; }
+
+        .dots {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 14px;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(4px);
+            padding: 10px 18px;
+            border-radius: 40px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.35);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 0 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .dot.active {
+            background: white;
+            border-color: white;
+            transform: scale(1.2);
+            box-shadow: 0 0 16px rgba(255, 255, 255, 0.5);
+        }
+
+        .dot:hover {
+            background: rgba(255, 255, 255, 0.7);
+            transform: scale(1.1);
+        }
+
+        .slide-counter {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            font-weight: 400;
+            z-index: 10;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px 14px;
+            border-radius: 20px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Адаптив */
+        @media (max-width: 600px) {
+            .links-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .modal-content {
+                width: 96vw;
+                border-radius: 12px;
+            }
+
+            .btn {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+
+            .btn-prev { left: 10px; }
+            .btn-next { right: 10px; }
+
+            .dots {
+                gap: 10px;
+                padding: 8px 14px;
+                bottom: 16px;
+            }
+
+            .dot {
+                width: 12px;
+                height: 12px;
+            }
+
+            .modal-title {
+                font-size: 14px;
+                padding: 4px 12px;
+                top: 12px;
+                left: 14px;
+            }
+
+            .close-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 24px;
+                top: 12px;
+                right: 14px;
+            }
+
+            .slide-counter {
+                bottom: 70px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="page-title">📸 Галерея</h1>
+    <p class="page-subtitle">Нажмите на любую ссылку — откроется слайдер с фотографиями</p>
+
+    <div class="links-grid" id="linksGrid">
+        <!-- Ссылки будут созданы через JavaScript -->
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО (общее для всех слайдеров) ===== -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <button class="close-btn" id="closeBtn">✕</button>
+            <div class="modal-title" id="modalTitle">Название слайдера</div>
+            <div class="slider-container" id="sliderContainer">
+                <div class="slider" id="slider">
+                    <!-- Слайды вставляются динамически -->
+                </div>
+                <button class="btn btn-prev" id="prevBtn">❮</button>
+                <button class="btn btn-next" id="nextBtn">❯</button>
+                <div class="slide-counter" id="counter">1 / 5</div>
+                <div class="dots" id="dotsContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ===== ДАННЫЕ ДЛЯ 6 СЛАЙДЕРОВ =====
+            const slidersData = [
+                {
+                    name: '🌿 Природа',
+                    images: [
+                        'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1470071459604-7b3ec3d34b1b?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1518173946687-a0ae4e87bd45?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=900&h=600&fit=crop&crop=center&auto=format'
+                    ]
+                },
+                {
+                    name: '🏙️ Города',
+                    images: [
+                        'https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1534430480872-3498386e7856?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=900&h=600&fit=crop&crop=center&auto=format'
+                    ]
+                },
+                {
+                    name: '🐾 Животные',
+                    images: [
+                        'https://images.unsplash.com/photo-1552053831-71594a27632d?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1541364983171-a8ba01e95cfc?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1535268647677-300d0a4b3a7f?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1561948955-570b270e7c36?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=900&h=600&fit=crop&crop=center&auto=format'
+                    ]
+                },
+                {
+                    name: '🍕 Еда',
+                    images: [
+                        'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=900&h=600&fit=crop&crop=center&auto=format'
+                    ]
+                },
+                {
+                    name: '🌊 Море',
+                    images: [
+                        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1519046904884-53103b34b206?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1533105079780-92b9be482077?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900&h=600&fit=crop&crop=center&auto=format'
+                    ]
+                },
+                {
+                    name: '🌸 Цветы',
+                    images: [
+                        'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1470509037663-253afd61f0f7?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1508615039623-a25605d2b022?w=900&h=600&fit=crop&crop=center&auto=format',
+                        'https://images.unsplash.com/photo-1470509037663-253afd61f0f7?w=900&h=600&fit=crop&crop=center&auto=format'
+                    ]
+                }
+            ];
+
+            // ===== СОЗДАНИЕ ССЫЛОК НА СТРАНИЦЕ =====
+            const grid = document.getElementById('linksGrid');
+
+            slidersData.forEach((slider, index) => {
+                const link = document.createElement('a');
+                link.className = 'slider-link';
+                link.href = '#';
+                link.dataset.sliderIndex = index;
+
+                // Предотвращаем переход по ссылке
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const idx = parseInt(this.dataset.sliderIndex);
+                    openSlider(idx);
+                });
+
+                const icon = document.createElement('span');
+                icon.className = 'icon';
+                // Берём первый символ из названия как иконку
+                const iconMatch = slider.name.match(/^([^\s]+)/);
+                icon.textContent = iconMatch ? iconMatch[0] : '📷';
+
+                const text = document.createElement('span');
+                text.textContent = slider.name.replace(/^[^\s]+\s/, '');
+
+                const count = document.createElement('span');
+                count.className = 'count';
+                count.textContent = `${slider.images.length} фотографий`;
+
+                link.appendChild(icon);
+                link.appendChild(text);
+                link.appendChild(count);
+
+                grid.appendChild(link);
+            });
+
+            // ===== ЛОГИКА СЛАЙДЕРА В МОДАЛКЕ =====
+            const modalOverlay = document.getElementById('modalOverlay');
+            const closeBtn = document.getElementById('closeBtn');
+            const modalTitle = document.getElementById('modalTitle');
+            const slider = document.getElementById('slider');
+            const dotsContainer = document.getElementById('dotsContainer');
+            const counter = document.getElementById('counter');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+
+            let currentSliderName = '';
+            let currentImages = [];
+            let currentIndex = 0;
+            let totalSlides = 0;
+            let isTransitioning = false;
+
+            // Функция открытия слайдера
+            function openSlider(index) {
+                const data = slidersData[index];
+                if (!data) return;
+
+                currentSliderName = data.name;
+                currentImages = data.images;
+                totalSlides = currentImages.length;
+                currentIndex = 0;
+                isTransitioning = false;
+
+                // Обновляем заголовок
+                modalTitle.textContent = currentSliderName;
+
+                // Очищаем слайдер
+                slider.innerHTML = '';
+                dotsContainer.innerHTML = '';
+
+                // Добавляем слайды
+                currentImages.forEach((src) => {
+                    const slide = document.createElement('div');
+                    slide.className = 'slide';
+                    const img = document.createElement('img');
+                    img.src = src;
+                    img.alt = 'Фото';
+                    img.loading = 'lazy';
+                    slide.appendChild(img);
+                    slider.appendChild(slide);
+                });
+
+                // Создаём точки
+                for (let i = 0; i < totalSlides; i++) {
+                    const dot = document.createElement('span');
+                    dot.className = 'dot' + (i === 0 ? ' active' : '');
+                    dot.dataset.index = i;
+                    dot.addEventListener('click', function() {
+                        if (isTransitioning) return;
+                        const idx = parseInt(this.dataset.index);
+                        if (idx === currentIndex) return;
+                        goToSlide(idx);
+                    });
+                    dotsContainer.appendChild(dot);
+                }
+
+                // Сбрасываем позицию
+                slider.style.transform = 'translateX(0)';
+                updateCounterAndDots(0);
+
+                // Показываем модалку
+                modalOverlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function goToSlide(index) {
+                if (index < 0) index = totalSlides - 1;
+                if (index >= totalSlides) index = 0;
+                if (index === currentIndex && !isTransitioning) return;
+
+                isTransitioning = true;
+                const offset = -index * 100;
+                slider.style.transform = `translateX(${offset}%)`;
+
+                updateCounterAndDots(index);
+                currentIndex = index;
+
+                setTimeout(() => {
+                    isTransitioning = false;
+                }, 600);
+            }
+
+            function updateCounterAndDots(index) {
+                counter.textContent = `${index + 1} / ${totalSlides}`;
+                const dots = dotsContainer.querySelectorAll('.dot');
+                dots.forEach((dot, i) => {
+                    dot.classList.toggle('active', i === index);
+                });
+            }
+
+            function nextSlide() {
+                if (isTransitioning) return;
+                goToSlide(currentIndex + 1);
+            }
+
+            function prevSlide() {
+                if (isTransitioning) return;
+                goToSlide(currentIndex - 1);
+            }
+
+            // ===== УПРАВЛЕНИЕ МОДАЛКОЙ =====
+            function closeModal() {
+                modalOverlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+
+            closeBtn.addEventListener('click', closeModal);
+
+            modalOverlay.addEventListener('click', function(e) {
+                if (e.target === modalOverlay) closeModal();
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                    closeModal();
+                }
+                if (modalOverlay.classList.contains('active')) {
+                    if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+                    if (e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); }
+                }
+            });
+
+            prevBtn.addEventListener('click', prevSlide);
+            nextBtn.addEventListener('click', nextSlide);
+
+            // Свайп
+            let startX = 0;
+            let isSwiping = false;
+
+            slider.addEventListener('touchstart', function(e) {
+                if (isTransitioning) return;
+                startX = e.changedTouches[0].screenX;
+                isSwiping = true;
+            }, { passive: true });
+
+            slider.addEventListener('touchend', function(e) {
+                if (!isSwiping || isTransitioning) {
+                    isSwiping = false;
+                    return;
+                }
+                const endX = e.changedTouches[0].screenX;
+                const diffX = startX - endX;
+                if (Math.abs(diffX) > 50) {
+                    if (diffX > 0) nextSlide();
+                    else prevSlide();
+                }
+                isSwiping = false;
+            }, { passive: true });
+
+            slider.addEventListener('touchcancel', function() {
+                isSwiping = false;
+            }, { passive: true });
+
+        })();
+    </script>
+
+</body>
+</html>
